@@ -1,5 +1,5 @@
-const version="2dceca958567d28b";
-const files=[{"name":"index.html","hash":"r2z+CNwxcVkB4eWFcyEeUW1FJooTYiN5MXuI+HhIKAE="},{"name":"app.webmanifest","hash":"nXm0pa6Fgd4mxMyABCT/B/9nDaH9wKyaCIUUnJp5gak="},{"name":"icon-192.png","hash":"yE7Aa+QoZJnCWYlbIdx0pSAHCAvwIzXgiu8oB836aGs="},{"name":"icon-512.png","hash":"tSb3/+6qseIhD2192NxE9w6sKk8tFD9TkvuU3amkKVg="}];
+const version="4c8159ea9e4474e0";
+const files=[{"name":"index.html","hash":"6pSKthzMg/i8ekq5EJbS4XzWRt14prG5Be1S2zk6YoA="},{"name":"app.webmanifest","hash":"nXm0pa6Fgd4mxMyABCT/B/9nDaH9wKyaCIUUnJp5gak="},{"name":"icon-192.png","hash":"yE7Aa+QoZJnCWYlbIdx0pSAHCAvwIzXgiu8oB836aGs="},{"name":"icon-512.png","hash":"tSb3/+6qseIhD2192NxE9w6sKk8tFD9TkvuU3amkKVg="}];
 const scope=self.registration.scope;
 const prefix='hematopoiesis:'+new URL(scope).pathname+':';
 const cacheName=prefix+version;
