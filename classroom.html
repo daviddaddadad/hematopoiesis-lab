@@ -1,0 +1,900 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5f0e9">
+  <title>造血干细胞分化模拟器</title>
+  <style>
+:root {
+  color-scheme: light;
+  font-family: "Instrument Sans", "Microsoft YaHei UI", "PingFang SC", "Noto Sans CJK SC", sans-serif;
+  color: #322420;
+  background: #f5f0e9;
+  font-synthesis: none;
+  --ink: #322420;
+  --quiet: #6e5951;
+  --surface: #fffdf8;
+  --line: #e8dcd0;
+  --accent: #8e3e29;
+  --accent-dark: #723020;
+  --accent-tint: #f9eae1;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; min-width: 280px; }
+button, input { font: inherit; }
+button { color: inherit; }
+button:not(:disabled), summary, input[type="range"]:not(:disabled) { cursor: pointer; }
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.lab {
+  width: min(1510px, calc(100% - 84px));
+  margin: 0 auto;
+  padding: 36px 0 29px;
+}
+
+.lab[data-mode="mutation"] {
+  --accent: #7d3b60;
+  --accent-dark: #62304b;
+  --accent-tint: #f7eaf2;
+}
+
+.masthead {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 24px;
+  margin: 0 0 25px;
+}
+
+.course {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 11px;
+  color: #734a3d;
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: .08em;
+}
+
+.course-mark {
+  width: 10px;
+  height: 10px;
+  border: 1px solid #aa634d;
+  background: #a4523e;
+  border-radius: 42% 53% 44% 56%;
+  box-shadow: inset 0 0 0 2px #f5d9c9;
+  transform: rotate(-25deg);
+}
+
+h1, h2, h3, p { margin-top: 0; }
+h1 {
+  margin-bottom: 9px;
+  font-size: clamp(26px, 3.05vw, 45px);
+  line-height: 1.2;
+  font-weight: 720;
+  letter-spacing: -.048em;
+}
+
+.subtitle {
+  color: var(--quiet);
+  margin-bottom: 0;
+  font-size: 15px;
+  line-height: 1.65;
+}
+
+.masthead-actions { display: flex; flex: none; align-items: center; flex-wrap: wrap; gap: 9px; }
+.mode-switch {
+  display: flex;
+  flex: none;
+  background: #eae0d6;
+  border: 1px solid #e5d6c9;
+  padding: 4px;
+  border-radius: 13px;
+  margin-bottom: 1px;
+  gap: 4px;
+}
+
+.mode-switch button {
+  min-height: 41px;
+  min-width: 110px;
+  padding: 0 15px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  font-size: 14px;
+  font-weight: 670;
+  white-space: nowrap;
+}
+
+.mode-switch button:hover { background: #f6ede5; }
+.mode-switch button[aria-selected="true"] {
+  background: var(--accent-dark);
+  color: #fff9f2;
+  box-shadow: 0 2px 5px #6540342b;
+}
+
+.sound-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 39px;
+  padding: 0 9px;
+  border: 1px solid #e5d6c9;
+  border-radius: 9px;
+  background: var(--surface);
+  color: #644a41;
+  font-size: 12px;
+  font-weight: 670;
+  white-space: nowrap;
+}
+.sound-toggle:hover { background: #f6ede5; }
+.sound-toggle[aria-pressed="true"] #sound-state { color: #26594e; }
+.sound-icon { width: 12px; height: 12px; background: currentColor; clip-path: polygon(0 29%, 35% 29%, 76% 0, 76% 100%, 35% 71%, 0 71%); }
+.sound-toggle[aria-pressed="false"] .sound-icon { opacity: .47; }
+
+.workbench {
+  display: grid;
+  grid-template-columns: minmax(405px, .86fr) minmax(0, 1.14fr);
+  gap: 19px;
+  align-items: stretch;
+}
+
+.setup, .observation {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 21px;
+  background: var(--surface);
+  box-shadow: 0 12px 33px #48251209, 0 2px 7px #48251208;
+}
+
+.setup { padding: 20px; }
+.origin h2, .observation-head h2 {
+  font-size: 19px;
+  letter-spacing: -.025em;
+  font-weight: 720;
+  margin: 0;
+}
+.origin h2 { font-size: 22px; }
+
+.origin p {
+  margin: 5px 0 13px;
+  color: var(--quiet);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.stem-layout {
+  --stem-gap: 16px;
+  display: grid;
+  grid-template-columns: minmax(110px, .92fr) minmax(0, 1.82fr);
+  align-items: center;
+  gap: var(--stem-gap);
+}
+.stem-overview {
+  position: relative;
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  color: #634c65;
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: center;
+}
+.stem-grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3px;
+  padding: 7px;
+  border: 1px solid #e4d3e6;
+  border-radius: 13px;
+  background: #f8f0f8;
+}
+.stem-grid span {
+  display: block;
+  aspect-ratio: 1;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: var(--stem-image) center / contain no-repeat;
+}
+.stem-grid .stem-selected { border-color: #916399; background-color: #ecdced; }
+.stem-grid::after {
+  position: absolute;
+  top: 50%;
+  left: 100%;
+  width: calc(var(--stem-gap) + 9px);
+  border-top: 1px dashed #b084b4;
+  content: "";
+}
+
+.control-cell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  width: min(100%, 430px);
+  min-height: 430px;
+  aspect-ratio: .83;
+  margin: 0 auto;
+}
+
+.control-cell img {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  filter: saturate(.8) brightness(1.14) drop-shadow(0 8px 12px #6c3e5730);
+  pointer-events: none;
+}
+
+.gene-switches { display: grid; gap: 9px; width: 82%; padding: 20px 0; }
+.gene-item { min-width: 0; }
+.gene-note {
+  margin: 0 0 5px;
+  padding: 4px 7px;
+  border-radius: 5px;
+  background: #fff9f1f0;
+  color: #493746;
+  font-size: 12px;
+  font-weight: 550;
+  line-height: 1.5;
+}
+.gene-switch {
+  position: relative;
+  display: flex;
+  width: 100%;
+  min-height: 46px;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 10px;
+  border: 1px solid #f6e8f5;
+  border-radius: 8px;
+  background: #fffbf6f5;
+  box-shadow: 0 2px 5px #24132438;
+  color: #3f3040;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: start;
+}
+
+.gene-switches .gene-switch { width: 100%; }
+.gene-switch[data-locked="true"][data-on="false"] { background: #eeece9f5; border-style: dashed; }
+button.gene-switch:hover { background: #fff8ee; border-color: #e9cbbc; }
+.gene-switch[data-on="true"] { background: #f0faf4f5; color: #204c43; border-color: #b7d7ca; }
+button.gene-switch[data-on="true"]:hover { background: #e5f4eb; }
+.gene-switch:focus-visible { outline-color: #2b1933; }
+.switch-end { display: inline-flex; align-items: center; gap: 5px; }
+.switch-state { width: 1em; font-size: 12px; text-align: center; }
+.switch-track {
+  display: block;
+  width: 35px;
+  height: 20px;
+  padding: 2px;
+  border: 1px solid #856d89;
+  border-radius: 99px;
+  background: #c4b3c6;
+}
+.switch-thumb {
+  display: block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px #23192a55;
+  transition: transform .15s ease;
+}
+.gene-switch[data-on="true"] .switch-track { background: #307663; border-color: #2c6a5a; }
+.gene-switch[data-on="true"] .switch-thumb { transform: translateX(15px); }
+.gene-switch-fixed .switch-state { width: auto; white-space: nowrap; }
+.gene-switch-fixed .switch-track { display: none; }
+.lab[data-mode="mutation"] .control-cell { min-height: 300px; }
+.lab[data-mode="mutation"] .control-cell img { object-fit: contain; }
+.abnormal-scenario {
+  margin-top: 12px;
+  padding: 12px;
+  border-left: 3px solid var(--accent);
+  background: #f8eee6;
+  border-radius: 6px;
+}
+.abnormal-scenario h3 { margin: 0 0 5px; font-size: 15px; }
+.abnormal-scenario p { margin: 0 0 10px; font-size: 14px; line-height: 1.5; }
+.abnormal-scenario button {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid #8d4d35;
+  border-radius: 6px;
+  background: #773b29;
+  color: #fff;
+  font-weight: 650;
+}
+.abnormal-scenario button:disabled { opacity: .55; cursor: default; }
+
+.control-feedback {
+  margin: 12px 0 0;
+  padding: 10px 11px;
+  border-left: 3px solid var(--accent);
+  border-radius: 6px;
+  background: #f8eee6;
+  color: #4e372c;
+  font-size: 14px;
+  font-weight: 660;
+  line-height: 1.5;
+}
+
+.condition-note {
+  margin: 8px 0 0;
+  color: var(--quiet);
+  line-height: 1.65;
+  font-size: 12px;
+}
+
+.observation { padding: 10px; }
+.observation-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 49px;
+  padding: 1px 9px 10px 10px;
+}
+
+.observation-tools { display: flex; flex: none; align-items: center; gap: 10px; }
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #765d50;
+  font-size: 12px;
+  font-weight: 620;
+  white-space: nowrap;
+}
+.status::before { content: ""; display: block; width: 6px; height: 6px; border-radius: 50%; background: #af9586; }
+.status[data-status="playing"]::before { background: var(--accent); box-shadow: 0 0 0 3px var(--accent-tint); }
+.status[data-status="complete"]::before { background: #63876c; }
+
+.fullscreen {
+  display: inline-flex;
+  min-height: 34px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 9px;
+  border: 1px solid #e6d9cd;
+  border-radius: 8px;
+  background: #fbf6ee;
+  font-size: 12px;
+  font-weight: 640;
+}
+.fullscreen:hover { background: #f3e7db; }
+.fullscreen-icon {
+  width: 13px;
+  height: 13px;
+  background:
+    linear-gradient(var(--ink), var(--ink)) left top / 5px 1px,
+    linear-gradient(var(--ink), var(--ink)) left top / 1px 5px,
+    linear-gradient(var(--ink), var(--ink)) right top / 5px 1px,
+    linear-gradient(var(--ink), var(--ink)) right top / 1px 5px,
+    linear-gradient(var(--ink), var(--ink)) left bottom / 5px 1px,
+    linear-gradient(var(--ink), var(--ink)) left bottom / 1px 5px,
+    linear-gradient(var(--ink), var(--ink)) right bottom / 5px 1px,
+    linear-gradient(var(--ink), var(--ink)) right bottom / 1px 5px;
+  background-repeat: no-repeat;
+}
+
+.field {
+  --field-height: clamp(336px, min(55vh, 45vw), 570px);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  height: max(303px, calc(var(--field-height) - var(--outcomes-height, 0px)));
+  background: #b96d51 center / cover no-repeat;
+  border-radius: 14px;
+}
+.observation.has-outcomes { --outcomes-height: 54px; }
+
+.scene-host { position: absolute; inset: 0; }
+.field-caption, .zoom-label, .field-empty {
+  position: absolute;
+  z-index: 2;
+  color: #fffbf5;
+  background: #382018de;
+  border: 1px solid #fff2e34a;
+  border-radius: 7px;
+  font-size: 12px;
+  line-height: 1.4;
+  pointer-events: none;
+}
+
+.field-caption { top: 14px; left: 14px; padding: 6px 9px; }
+.zoom-label { bottom: 14px; right: 14px; margin: 0; padding: 6px 9px; }
+.field-empty { bottom: 14px; left: 14px; padding: 8px 11px; }
+.field-empty p { margin: 0; }
+
+.specimen-name {
+  z-index: 2;
+  position: absolute;
+  left: 69%;
+  top: 48%;
+  transform: translateY(-50%);
+  padding: 7px 11px;
+  border: 1px solid #fff5e990;
+  border-radius: 7px;
+  background: #342224ed;
+  color: #fff9ef;
+  font-size: clamp(13px, 1.2vw, 18px);
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.specimen-name::before {
+  position: absolute;
+  top: 50%;
+  right: 100%;
+  width: clamp(12px, 3vw, 43px);
+  height: 1px;
+  background: #fff5e9;
+  box-shadow: 0 1px 1px #3e212b;
+  content: "";
+}
+.specimen-name[data-route="platelets"] { left: 81%; top: 64%; }
+.specimen-name[data-route="mutation"] { top: auto; bottom: 14px; left: 14px; transform: none; }
+.specimen-name[data-route="mutation"]::before { display: none; }
+
+.field-count {
+  position: absolute;
+  z-index: 2;
+  top: 14px;
+  right: 14px;
+  display: flex;
+  gap: 7px;
+  align-items: baseline;
+  padding: 7px 10px;
+  border: 1px solid #fff7ef;
+  border-radius: 9px;
+  background: #fff7eedf;
+  color: #52253c;
+  box-shadow: 0 3px 10px #381c3528;
+  pointer-events: none;
+  font-size: 12px;
+  line-height: 1;
+  white-space: nowrap;
+}
+.field-count strong { font: 720 23px/1 "IBM Plex Mono", Consolas, monospace; font-variant-numeric: tabular-nums; }
+
+.outcomes { display: flex; align-items: center; gap: 9px; padding: 8px 5px 0; }
+#outcome-title { flex: none; color: var(--quiet); font-size: 12px; font-weight: 670; }
+.outcome-buttons { display: flex; flex-wrap: wrap; gap: 5px; }
+.outcome-button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 37px;
+  padding: 1px 7px 1px 3px;
+  border: 1px solid #e6d9cd;
+  border-radius: 8px;
+  background: #fcf7f0;
+  color: #4f3e38;
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.outcome-button img { width: 29px; height: 29px; object-fit: contain; }
+.outcome-button:hover { background: #f9eadf; }
+.outcome-button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-tint); color: var(--accent-dark); }
+
+.transport {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 59px;
+  padding: 8px 9px;
+}
+
+.transport-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  gap: 6px;
+  min-height: 35px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.transport-button:disabled { color: #8f7d74; }
+.transport-button:hover:not(:disabled) { background: #f4e9e0; }
+.play { min-width: 75px; color: #fff9f4; background: var(--accent-dark); }
+.play:hover:not(:disabled) { background: var(--accent); }
+.play:disabled { background: #f4ebe3; border-color: #ebdfd4; }
+.play-icon { margin-right: 1px; border-left: 8px solid currentColor; border-top: 5px solid transparent; border-bottom: 5px solid transparent; }
+.play[data-playing="true"] .play-icon { width: 8px; height: 10px; border: 0 solid currentColor; border-width: 0 2px; }
+.replay-icon { font: 18px/1 "Instrument Sans", "Microsoft YaHei UI", sans-serif; }
+
+#timeline {
+  --progress: 0%;
+  flex: 1 1 auto;
+  min-width: 36px;
+  width: 100%;
+  margin: 0 2px;
+  height: 33px;
+  appearance: none;
+  border-radius: 4px;
+  background: linear-gradient(to right, var(--accent) var(--progress), #e9dbce var(--progress)) center / 100% 4px no-repeat;
+}
+#timeline:disabled { opacity: .7; }
+#timeline::-webkit-slider-thumb { appearance: none; width: 15px; height: 15px; border: 2px solid #fffaf2; border-radius: 50%; box-shadow: 0 0 0 1px var(--accent); background: var(--accent); }
+#timeline::-moz-range-thumb { width: 11px; height: 11px; border: 2px solid #fffaf2; border-radius: 50%; box-shadow: 0 0 0 1px var(--accent); background: var(--accent); }
+#timeline:disabled::-webkit-slider-thumb { background: #b9a092; box-shadow: 0 0 0 1px #b9a092; }
+#timeline:disabled::-moz-range-thumb { background: #b9a092; box-shadow: 0 0 0 1px #b9a092; }
+
+.result {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  min-height: 79px;
+  padding: 12px 13px;
+  border: 1px solid #ecdfd2;
+  border-left: 3px solid #d0ad97;
+  border-radius: 10px;
+  background: #faf3eb;
+}
+
+.result[data-tone="active"] { border-left-color: var(--accent); }
+.result h3 { margin: 0 0 5px; color: var(--ink); font-size: 16px; letter-spacing: -.02em; }
+.result[data-named="true"] h3 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.result p { margin: 0; color: var(--quiet); font-size: 13px; line-height: 1.5; }
+.compare {
+  flex: none;
+  min-height: 38px;
+  padding: 0 10px;
+  border: 1px solid #dec9c9;
+  border-radius: 8px;
+  background: #fffaf6;
+  color: var(--accent-dark);
+  font-size: 12px;
+  font-weight: 670;
+}
+.compare:hover { background: var(--accent-tint); }
+
+.observation:fullscreen {
+  display: flex;
+  flex-direction: column;
+  padding: 14px clamp(14px, 2vw, 36px);
+  border: 0;
+  border-radius: 0;
+  background: var(--surface);
+}
+.observation:fullscreen .field { flex: 1 1 auto; min-height: min(200px, 55vh); height: auto; }
+.observation:fullscreen .transport, .observation:fullscreen .outcomes, .observation:fullscreen .result { flex: none; }
+
+.teaching-notes {
+  margin: 15px 1px 0;
+  color: var(--quiet);
+  font-size: 12px;
+  line-height: 1.7;
+}
+.teaching-notes summary { width: fit-content; min-height: 23px; }
+.notes-body { max-width: 850px; margin: 9px 0 0; }
+.notes-body p { margin-bottom: 6px; }
+.notes-body a { color: var(--accent-dark); text-underline-offset: 2px; }
+.references { padding-left: 1.45em; }
+
+@media (max-height: 800px) and (min-width: 981px) {
+  .lab { padding-top: 25px; }
+  .masthead { margin-bottom: 18px; }
+  .field { --field-height: clamp(328px, min(53vh, 45vw), 480px); }
+}
+
+@media (max-width: 1120px) {
+  .lab { width: calc(100% - 52px); }
+  .setup { padding: 16px; }
+  .workbench { gap: 14px; }
+  .stem-layout { --stem-gap: 12px; grid-template-columns: minmax(105px, .72fr) minmax(0, 1.85fr); }
+  .gene-switch { min-height: 41px; padding: 6px 7px; font-size: 13px; }
+  .gene-switches .gene-switch:last-child { width: 100%; padding-inline: 6px; }
+  .specimen-name { left: 72%; }
+}
+
+@media (max-width: 980px) {
+  .lab { width: min(100% - 34px, 650px); padding-top: 23px; }
+  .masthead { align-items: start; flex-direction: column; gap: 15px; margin-bottom: 14px; }
+  .workbench { grid-template-columns: minmax(0, 1fr); }
+  .setup { padding: 15px; }
+  .control-cell { aspect-ratio: .88; }
+  .field { height: clamp(263px, 61vw, 378px); }
+  .specimen-name { left: auto; right: 12px; top: 68%; }
+  .specimen-name::before { width: 13px; }
+  .specimen-name[data-route="platelets"] { left: auto; top: 64%; }
+  .specimen-name[data-route="mutation"] { right: auto; }
+  .transport { padding-right: 4px; padding-left: 4px; gap: 6px; }
+}
+
+@media (max-width: 540px) {
+  .stem-layout { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 4px; }
+  .stem-overview { width: min(100%, 370px); grid-template-columns: 107px minmax(0, 1fr); align-items: center; text-align: start; }
+  .stem-grid::after { content: none; }
+  .control-cell { max-width: 380px; }
+}
+
+@media (max-width: 460px) {
+  .lab { width: calc(100% - 22px); }
+  h1 { font-size: clamp(23px, 6.4vw, 29px); }
+  .gene-switch { min-height: 41px; padding: 5px 6px; }
+  .outcomes { flex-wrap: wrap; gap: 3px 8px; }
+  .field-caption { top: 8px; left: 8px; padding: 5px 6px; }
+  .field-count { top: 8px; right: 8px; padding: 6px; }
+  .field-count strong { font-size: 19px; }
+  .field-empty { left: 8px; bottom: 8px; max-width: 90%; }
+  .zoom-label { right: 8px; bottom: 8px; }
+  .specimen-name[data-route="platelets"] { right: 10%; top: 79%; }
+  .specimen-name[data-route="platelets"]::before { top: auto; bottom: 100%; left: 50%; width: 1px; height: 12px; }
+  .transport-button { padding: 0 5px; }
+  .play { min-width: 58px; }
+  .result { align-items: start; flex-direction: column; gap: 7px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .switch-thumb { transition: none; }
+}
+
+.hematopoiesis-scene {
+  isolation: isolate;
+  overflow: hidden;
+  background-color: #a96150;
+}
+
+:where(.hematopoiesis-scene) {
+  position: relative;
+}
+
+.hematopoiesis-observation-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  pointer-events: none;
+}
+
+.hematopoiesis-observation-canvas--foreground {
+  -webkit-mask-image: radial-gradient(ellipse 67% 72% at 49% 45%, transparent 58%, #000 102%);
+  mask-image: radial-gradient(ellipse 67% 72% at 49% 45%, transparent 58%, #000 102%);
+}
+
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 12px; }
+button { touch-action: manipulation; }
+.lab {
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+  padding-bottom: max(24px, env(safe-area-inset-bottom, 0px));
+}
+.observation { scroll-margin-top: 12px; }
+.observation-head { flex-wrap: wrap; }
+.observation-tools { margin-left: auto; }
+.gene-switch > span:first-child { min-width: 0; }
+.switch-end { flex-shrink: 0; }
+.control-cell { aspect-ratio: auto; }
+.outcome-buttons { min-width: 0; }
+body.observation-expanded { overflow: hidden; }
+.observation.is-expanded {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 0;
+  border-radius: 0;
+  padding: max(10px, env(safe-area-inset-top, 0px))
+    max(10px, env(safe-area-inset-right, 0px))
+    max(10px, env(safe-area-inset-bottom, 0px))
+    max(10px, env(safe-area-inset-left, 0px));
+}
+.observation.is-expanded .field,
+.observation:fullscreen .field {
+  flex: 1 0 160px;
+  height: auto;
+  min-height: 160px;
+}
+.observation.is-expanded > :not(.field),
+.observation:fullscreen > :not(.field) { flex-shrink: 0; }
+#offline-status { margin: 10px 0 0; }
+
+@media (pointer: coarse) {
+  .mode-switch button, .sound-toggle, .gene-switch,
+  .transport-button, .outcome-button, .compare, .fullscreen { min-height: 44px; }
+  #timeline { height: 44px; }
+  #timeline::-webkit-slider-thumb { width: 24px; height: 24px; }
+  #timeline::-moz-range-thumb { width: 20px; height: 20px; }
+}
+@media (min-width: 700px) and (max-width: 980px) {
+  .lab { width: min(900px, calc(100% - 40px)); }
+  .stem-layout { grid-template-columns: minmax(120px, 1fr) minmax(250px, 1.4fr); gap: 28px; }
+  .stem-overview { max-width: 180px; margin: auto; }
+  .control-cell { width: min(100%, 290px); min-height: 280px; }
+  .field { height: clamp(265px, 65vw, 390px); }
+}
+@media (max-width: 699px) {
+  .gene-switches { width: 79%; }
+  .outcomes { flex-wrap: wrap; gap: 6px; }
+  .transport { flex-wrap: wrap; }
+  #timeline { flex-basis: 100%; order: 2; }
+  .transport .reset { margin-left: auto; }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .observation.is-expanded, .observation:fullscreen { padding-block: 5px; }
+  .observation.is-expanded .observation-head,
+  .observation:fullscreen .observation-head { min-height: 44px; padding-bottom: 4px; }
+  .observation.is-expanded .field,
+  .observation:fullscreen .field { flex-basis: 120px; min-height: 120px; }
+  .observation.is-expanded .transport,
+  .observation:fullscreen .transport { padding-block: 2px; min-height: 48px; flex-wrap: nowrap; }
+  .observation.is-expanded #timeline,
+  .observation:fullscreen #timeline { flex-basis: auto; order: 0; }
+  .observation.is-expanded .result,
+  .observation:fullscreen .result { min-height: 50px; padding: 6px 10px; }
+  .observation.is-expanded .result h3,
+  .observation:fullscreen .result h3 { margin-bottom: 2px; font-size: 14px; }
+}
+
+</style>
+  
+  
+  
+<link rel="manifest" href="./app.webmanifest"><link rel="icon" href="./icon-192.png"><link rel="apple-touch-icon" href="./icon-192.png"><link rel="preload" as="image" href="./assets/stem-lit.webp"><link rel="preload" as="image" href="./assets/hero.webp"><script defer src="./app-7b5577183df5838e.js"></script></head>
+<body>
+  <main class="lab" data-mode="normal">
+    <header class="masthead">
+      <div>
+        <p class="course"><span class="course-mark" aria-hidden="true"></span>高中生物 <span aria-hidden="true">·</span> 细胞分化</p>
+        <h1>造血干细胞分化模拟器</h1>
+        <p class="subtitle">改变基因表达条件，观察细胞的形态和数量。</p>
+      </div>
+      <div class="masthead-actions">
+        <div class="mode-switch" role="tablist" aria-label="课堂情景">
+          <button type="button" id="tab-normal" role="tab" aria-selected="true" aria-controls="lab-panel" data-mode="normal">正常分化</button>
+          <button type="button" id="tab-mutation" role="tab" aria-selected="false" aria-controls="lab-panel" tabindex="-1" data-mode="mutation">异常情景</button>
+        </div>
+        <button type="button" class="sound-toggle" id="sound" aria-label="开关音效" aria-pressed="true"><span class="sound-icon" aria-hidden="true"></span>音效 <span id="sound-state" aria-hidden="true">开</span></button>
+      </div>
+    </header>
+
+    <div class="workbench" id="lab-panel" role="tabpanel" aria-labelledby="tab-normal">
+      <section class="setup" aria-labelledby="origin-title">
+        <div class="origin">
+          <h2 id="origin-title">造血干细胞</h2>
+          <p>骨髓中多种血细胞的共同起点。</p>
+        </div>
+        <div class="stem-layout">
+          <figure class="stem-overview">
+            <div id="stem-grid" class="stem-grid" role="img" aria-label="九枚同形的造血干细胞，三行三列，中央的一枚在旁放大">
+              <span></span><span></span><span></span>
+              <span></span><span class="stem-selected"></span><span></span>
+              <span></span><span></span><span></span>
+            </div>
+            <figcaption>同一来源的未分化细胞</figcaption>
+          </figure>
+          <div class="control-cell">
+            <img id="stem-image" src="./assets/stem-lit.webp" width="520" height="520" alt="" aria-hidden="true">
+            <div id="choices" class="gene-switches" role="group" aria-label="放大的造血干细胞内的基因开关"></div>
+          </div>
+        </div>
+        <section id="abnormal-scenario" class="abnormal-scenario" aria-labelledby="abnormal-title" hidden>
+          <h3 id="abnormal-title">预设异常条件</h3>
+          <p>分化受阻，并伴随增殖调控异常。</p>
+          <button type="button" id="observe-abnormal" disabled>观察异常细胞积累</button>
+        </section>
+        <p id="control-feedback" class="control-feedback" role="status" aria-live="polite"></p>
+        <p id="condition-note" class="condition-note"></p>
+      </section>
+
+      <section class="observation" id="observation" aria-labelledby="observation-title">
+        <header class="observation-head">
+          <h2 id="observation-title">显微观察区</h2>
+          <div class="observation-tools">
+            <span id="playback-status" class="status" data-status="idle">等待操作</span>
+            <button type="button" class="fullscreen" id="fullscreen" hidden><span class="fullscreen-icon" aria-hidden="true"></span><span id="fullscreen-label">全屏</span></button>
+          </div>
+        </header>
+        <div class="field" id="field" style="background-image:url(./assets/hero.webp)">
+          <div class="scene-host" id="scene-normal" aria-hidden="true"></div>
+          <div class="scene-host" id="scene-mutation" aria-hidden="true" hidden></div>
+          <span class="field-caption" id="field-caption">骨髓微环境 · 教学示意</span>
+          <span class="specimen-name" id="specimen-name" aria-hidden="true" hidden></span>
+          <div class="field-count" id="count-badge" hidden>
+            <span>异常细胞</span>
+            <span><strong id="cell-count">1</strong> 个</span>
+          </div>
+          <p id="zoom-label" class="zoom-label" hidden>视野扩大</p>
+          <div class="field-empty" id="empty-field">
+            <p id="empty-message">等待开启分化条件</p>
+          </div>
+        </div>
+        <div class="outcomes" id="outcomes" role="group" aria-labelledby="outcome-title" hidden>
+          <span id="outcome-title">可观察的结果</span>
+          <div class="outcome-buttons" id="outcome-buttons"></div>
+        </div>
+        <div class="transport" role="group" aria-label="动画控制">
+          <button type="button" class="transport-button play" id="play" disabled><span class="play-icon" aria-hidden="true"></span><span id="play-label">播放</span></button>
+          <input type="range" id="timeline" min="0" max="1000" value="0" aria-label="观察进度" aria-valuetext="0%" disabled>
+          <button type="button" class="transport-button" id="replay" disabled><span class="replay-icon" aria-hidden="true">↻</span>重播</button>
+          <button type="button" class="transport-button reset" id="reset" disabled>重置</button>
+        </div>
+        <div class="result" data-tone="idle">
+          <div class="result-reading" id="reading" role="status" aria-live="polite" aria-atomic="true">
+            <h3 id="result-title">观察细胞核和细胞外形</h3>
+            <p id="result-text">它们在分化过程中发生了什么变化？</p>
+          </div>
+          <button type="button" class="compare" id="compare" hidden>对照正常粒系 <span aria-hidden="true">↗</span></button>
+        </div>
+      </section>
+    </div>
+
+    <details class="teaching-notes">
+      <summary>教学说明与资料</summary><p id="offline-status" role="status">正在准备离线副本…</p>
+      <div class="notes-body">
+        <p>插画由 AI 生成。各路径共享观察背景。动画简化了实际发生的位置、细胞大小、时间和部分中间步骤，计数仅代表画面中的异常克隆。</p>
+        <p>管家基因参与维持细胞的基本活动。细胞分化总开关是教学模型对调控条件的简化。真实造血需要多种基因和环境信号共同参与。血红蛋白、抗体和血小板膜糖蛋白属于相应分化路径的表达产物。</p>
+        <p>正常分化情景默认开启管家基因和细胞分化总开关，奢侈基因由学生选择。每轮只选择一种奢侈基因；重置后清除本轮选择，并恢复两项基础条件开启。开关是教学模型，不代表真实细胞内全部基因的表达状态。</p>
+        <p>粒系对照选用 CEBPA 参与的路径。异常情景以特定 CEBPA 突变的研究模型为依据，展示髓系前体成熟受阻和异常克隆积累。</p>
+        <p>未启动分化本身不能推出异常增殖。“异常情景”单独预设分化受阻和增殖调控异常，由明确的观察按钮开始展示；其中的分化总开关只显示受阻状态，不能当作修复或治疗操作。重播和重置只改变模拟记录的播放位置。</p>
+        <ul class="references">
+          <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC2909569/" target="_blank" rel="noopener">KLF1 与红系分化</a></li>
+          <li><a href="https://pubmed.ncbi.nlm.nih.gov/9012825/" target="_blank" rel="noopener">CEBPA 与中性粒细胞发育</a></li>
+          <li><a href="https://pubmed.ncbi.nlm.nih.gov/10524622/" target="_blank" rel="noopener">PAX5 与 B 系分化</a> · <a href="https://pubmed.ncbi.nlm.nih.gov/14563324/" target="_blank" rel="noopener">PRDM1 与浆细胞形成</a></li>
+          <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6176640/" target="_blank" rel="noopener">巨核系分化和血小板膜糖蛋白</a> · <a href="https://pubmed.ncbi.nlm.nih.gov/17885137/" target="_blank" rel="noopener">血小板生成成像</a></li>
+          <li><a href="https://pubmed.ncbi.nlm.nih.gov/18394553/" target="_blank" rel="noopener">CEBPA 突变与异常增殖模型</a></li>
+        </ul>
+      </div>
+    </details>
+    <noscript>此模拟器需要浏览器启用 JavaScript。</noscript>
+  </main>
+<script>(() => {
+  const status=document.getElementById('offline-status');
+  if (!('serviceWorker' in navigator)) {
+    status.textContent='当前浏览器可以在线使用本课堂。';return;
+  }
+  const report=event=>{
+    if(event.data?.type==='hematopoiesis-offline')
+      status.textContent=event.data.ready?'本课堂已保存到当前浏览器，可离线打开。':'课堂可在线使用，离线副本尚未保存完整。';
+  };
+  navigator.serviceWorker.addEventListener('message',report);
+  function prepareOffline() {navigator.serviceWorker.register('./sw.js').then(registration=>{
+    function watch(worker){
+      if(!worker)return;
+      const check=()=>{
+        if(worker.state==='activated')worker.postMessage({type:'check-offline'});
+        if(worker.state==='redundant'&&!registration.active)status.textContent='课堂可在线使用，离线副本尚未保存完整。';
+      };
+      worker.addEventListener('statechange',check);check();
+    }
+    watch(registration.active);watch(registration.installing);
+    registration.addEventListener('updatefound',()=>watch(registration.installing));
+  }).catch(()=>{status.textContent='课堂可在线使用，离线副本尚未保存完整。';});}
+  // Drawing and the first interaction do not wait for the offline download.
+  const schedule=()=>setTimeout(prepareOffline,1500);
+  if(document.readyState==='complete')schedule();
+  else window.addEventListener('load',schedule,{once:true});
+})();
+</script></body>
+</html>
